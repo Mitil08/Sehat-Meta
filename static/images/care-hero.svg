@@ -1,0 +1,14 @@
+<svg width="640" height="420" viewBox="0 0 640 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="640" height="420" rx="36" fill="#F6FFFC"/>
+  <circle cx="500" cy="88" r="56" fill="#D9FFF0"/>
+  <circle cx="124" cy="110" r="34" fill="#E8F1FF"/>
+  <rect x="84" y="86" width="472" height="258" rx="28" fill="white" stroke="#D7E6E0" stroke-width="4"/>
+  <rect x="118" y="122" width="164" height="186" rx="24" fill="#113C3A"/>
+  <path d="M183 169H216V201H248V234H216V266H183V234H151V201H183V169Z" fill="#67D6A3"/>
+  <rect x="306" y="132" width="204" height="20" rx="10" fill="#DCEBE5"/>
+  <rect x="306" y="172" width="176" height="20" rx="10" fill="#E7F3EE"/>
+  <rect x="306" y="212" width="148" height="20" rx="10" fill="#E7F3EE"/>
+  <rect x="306" y="260" width="170" height="44" rx="22" fill="#2F7A73"/>
+  <circle cx="544" cy="318" r="28" fill="#FFF1D8"/>
+  <path d="M542 304C542 298.477 537.523 294 532 294C526.477 294 522 298.477 522 304C522 311.153 531.172 320.649 531.562 321.048C531.81 321.302 532.19 321.302 532.438 321.048C532.828 320.649 542 311.153 542 304Z" fill="#F09B4D"/>
+</svg>

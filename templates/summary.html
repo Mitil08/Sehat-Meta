@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block body %}
+<main class="page-shell">
+    <section class="utility-hero card compact-hero">
+        <div>
+            <p class="eyebrow">Doctor Summary</p>
+            <h1>Carry a clean visit summary to the clinic.</h1>
+            <p>Review, copy, or print the summary generated from your active health conversation.</p>
+        </div>
+        <div class="summary-hero-actions">
+            <a class="secondary-btn" href="{{ url_for('index') }}">Back to Chat</a>
+        </div>
+    </section>
+    <section class="card summary-page-card">
+        <div class="summary-toolbar">
+            <button id="copy-summary" class="secondary-btn" type="button">Copy to clipboard</button>
+            <button id="download-summary" class="primary-btn" type="button">Print / Save PDF</button>
+        </div>
+        <pre id="summary-page-content" class="summary-pre">No summary available yet. Create a doctor summary from the chat page first.</pre>
+    </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261210') }}"></script>
+{% endblock %}

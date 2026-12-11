@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="csrf-token" content="{{ csrf_token() }}" />
+    <script>
+        try {
+            const savedTheme = localStorage.getItem("medi-theme");
+            if (savedTheme === "dark" || savedTheme === "light") {
+                document.querySelector('meta[name="color-scheme"]').content = savedTheme;
+            }
+        } catch (e) {}
+    </script>
+    <title>{{ app_title }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css', v='20261211loginglass3') }}" />
+</head>
+<body class="{% if current_user and request.endpoint == 'index' %}dashboard-page{% elif request.endpoint == 'login_page' %}login-page{% endif %}" data-user-id="{{ current_user['id'] if current_user else '' }}" data-user-name="{{ current_user['full_name'] if current_user else '' }}">
+    <script>
+        try {
+            if (localStorage.getItem("medi-theme") === "dark") {
+                document.body.classList.add("dark-mode");
+            }
+        } catch (e) {}
+    </script>
+    <a class="skip-link visually-hidden" href="#main-content">Skip to main content</a>
+    <div class="page-aura page-aura--one" aria-hidden="true"></div>
+    <div class="page-aura page-aura--two" aria-hidden="true"></div>
+    <div id="sehat-cursor-glow" class="sehat-cursor-glow" aria-hidden="true"></div>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    {% if current_user %}
+    <aside class="dashboard-sidebar" aria-label="Primary navigation">
+        <a class="dashboard-sidebar-brand" href="{{ url_for('index') }}">
+            <span class="dashboard-sidebar-mark" aria-hidden="true">+</span>
+            <span><strong>{{ app_title }}</strong><small>Your Health, Our Care</small></span>
+        </a>
+        <nav class="dashboard-sidebar-nav">
+            <a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}is-active{% endif %}"><span aria-hidden="true">⌂</span><span>Dashboard</span></a>
+            <a href="{{ url_for('index') }}#chat-form"><span aria-hidden="true">◌</span><span>AI Chat</span></a>
+            <a href="{{ url_for('timeline_page') }}" class="{% if request.endpoint == 'timeline_page' %}is-active{% endif %}"><span aria-hidden="true">▣</span><span>Health Timeline</span></a>
+            <a href="{{ url_for('reports_page') }}" class="{% if request.endpoint == 'reports_page' %}is-active{% endif %}"><span aria-hidden="true">▤</span><span>Report Reader</span></a>
+            <a href="{{ url_for('passport_page') }}" class="{% if request.endpoint == 'passport_page' %}is-active{% endif %}"><span aria-hidden="true">▦</span><span>Doctor Visit Passport</span></a>
+            <a href="{{ url_for('vault_page') }}" class="{% if request.endpoint == 'vault_page' %}is-active{% endif %}"><span aria-hidden="true">◆</span><span>Privacy Vault</span></a>
+            <a href="{{ url_for('quality_monitor_page') }}" class="{% if request.endpoint == 'quality_monitor_page' %}is-active{% endif %}"><span aria-hidden="true">✣</span><span>AI Quality Monitor</span></a>
+            <a href="{{ url_for('interoperability_page') }}" class="{% if request.endpoint == 'interoperability_page' %}is-active{% endif %}"><span aria-hidden="true">⌘</span><span>FHIR Interoperability</span></a>
+        </nav>
+        <nav class="dashboard-sidebar-nav dashboard-sidebar-secondary" aria-label="Secondary">
+            <a href="{{ url_for('hospital_finder') }}" class="{% if request.endpoint == 'hospital_finder' %}is-active{% endif %}"><span aria-hidden="true">⚙</span><span>Hospitals</span></a>
+            <a href="{{ url_for('weather_page') }}" class="{% if request.endpoint == 'weather_page' %}is-active{% endif %}"><span aria-hidden="true">☀</span><span>Weather &amp; Care</span></a>
+            <a href="{{ url_for('about') }}" class="{% if request.endpoint == 'about' %}is-active{% endif %}"><span aria-hidden="true">ⓘ</span><span>About</span></a>
+            <a href="{{ url_for('emergency') }}" class="sidebar-emergency {% if request.endpoint == 'emergency' %}is-active{% endif %}"><span aria-hidden="true">!</span><span>Emergency</span></a>
+        </nav>
+        <div class="dashboard-sidebar-footer">
+            <span class="dashboard-user-avatar">{{ current_user["full_name"][:1] if current_user["full_name"] else "U" }}</span>
+            <span class="dashboard-user-meta"><strong>{{ current_user["full_name"] }}</strong><small>{{ current_user["email"] }}</small></span>
+            <form class="dashboard-logout-form" action="{{ url_for('logout') }}" method="post" data-logout-form>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" aria-label="Logout">↪</button>
+            </form>
+        </div>
+    </aside>
+    <header class="dashboard-topbar">
+        <button id="dashboard-menu-toggle" class="dashboard-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+        <label class="dashboard-search">
+            <span aria-hidden="true">⌕</span>
+            <input type="search" placeholder="Search health records..." aria-label="Search health records" />
+        </label>
+        <div class="dashboard-topbar-actions">
+            <button type="button" class="dashboard-notification" aria-label="Notifications">♢<span>2</span></button>
+            <button id="dashboard-language-toggle" type="button" class="dashboard-language">English⌄</button>
+            <span class="dashboard-profile-avatar">{{ current_user["full_name"][:1] if current_user["full_name"] else "U" }}</span>
+        </div>
+    </header>
+    {% else %}
+    <header class="global-nav">
+        <div class="global-nav__inner">
+            <a class="global-brand" href="{{ url_for('login_page') }}">
+                <span class="brand-mark" aria-hidden="true">+</span>
+                <span>
+                    <strong>{{ app_title }}</strong>
+                    <small>Private multilingual care companion</small>
+                </span>
+            </a>
+            <nav class="global-links" aria-label="Authentication">
+                <a href="{{ url_for('login_page') }}" class="{% if request.endpoint == 'login_page' %}is-active{% endif %}">Login</a>
+                <a class="nav-cta {% if request.endpoint == 'register_page' %}is-active{% endif %}" href="{{ url_for('register_page') }}">Register</a>
+            </nav>
+        </div>
+    </header>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-stack" role="status" aria-live="polite">
+                {% for category, message in messages %}
+                    <div class="flash-card flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div id="main-content" tabindex="-1">
+        {% block body %}{% endblock %}
+    </div>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

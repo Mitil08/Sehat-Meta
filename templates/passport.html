@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="page-shell" data-passport-page="true">
+    <section class="hero-card">
+        <div>
+            <p class="eyebrow">Appointment Preparation</p>
+            <h1>Sehat Meta Doctor Visit Passport</h1>
+            <p class="muted">Selectively combine your Health Timeline events, uploaded reports, and personal notes into an editable summary and printable A4 PDF.</p>
+            <p class="muted" role="note">This is a user-prepared health-information summary. It is not a diagnosis, prescription, or substitute for a doctor's assessment.</p>
+        </div>
+    </section>
+
+    <section class="card" aria-label="Select records to include">
+        <h2>1. Select Records to Include (None selected by default)</h2>
+        <div class="stack-list">
+            <div>
+                <h3>Health Timeline Events</h3>
+                <div id="passport-events-list" class="stack-list"></div>
+            </div>
+            <div>
+                <h3>Uploaded Medical Reports</h3>
+                <div id="passport-reports-list" class="stack-list"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card" aria-label="Appointment details">
+        <h2>2. Appointment Information (Optional)</h2>
+        <form id="passport-builder-form" class="auth-form">
+            <label for="passport-title-input">Passport Title</label>
+            <input id="passport-title-input" type="text" maxlength="160" value="Doctor Visit Passport" />
+
+            <label for="passport-date-input">Appointment Date</label>
+            <input id="passport-date-input" type="date" />
+
+            <label for="passport-doctor-input">Doctor or Clinic Name</label>
+            <input id="passport-doctor-input" type="text" maxlength="120" placeholder="e.g., Dr. Sharma / City Clinic" />
+
+            <label for="passport-reason-input">Reason for Visit</label>
+            <input id="passport-reason-input" type="text" maxlength="500" placeholder="e.g., Follow-up on blood test and headaches" />
+
+            <label for="passport-notes-input">Additional Personal Notes</label>
+            <textarea id="passport-notes-input" rows="3" maxlength="2000" placeholder="Any extra context you want to share..."></textarea>
+
+            <button id="passport-preview-btn" type="submit" class="primary-btn">Generate Editable Preview</button>
+        </form>
+    </section>
+
+    <section id="passport-preview-card" class="card hidden" aria-label="Editable passport preview">
+        <h2>3. Review &amp; Edit Passport Before PDF</h2>
+        <div class="auth-form">
+            <label for="preview-title">Edit Title</label>
+            <input id="preview-title" type="text" maxlength="160" />
+
+            <label for="preview-reason">Edit Reason for Visit</label>
+            <input id="preview-reason" type="text" maxlength="500" />
+
+            <label for="preview-notes">Edit Personal Notes</label>
+            <textarea id="preview-notes" rows="3" maxlength="2000"></textarea>
+
+            <label for="preview-questions">Edit Questions for Doctor (one per line)</label>
+            <textarea id="preview-questions" rows="3" maxlength="1500"></textarea>
+        </div>
+
+        <div id="preview-selected-summary" class="stack-list" style="margin-top: 0.75rem;"></div>
+
+        <div class="composer-actions" style="margin-top: 1rem;">
+            <button id="passport-generate-pdf-btn" type="button" class="primary-btn">Confirm &amp; Generate PDF</button>
+            <a id="passport-download-link" class="secondary-btn hidden" href="#" download>Download PDF</a>
+        </div>
+        <p id="passport-status" class="muted" role="status" aria-live="polite"></p>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261211a') }}"></script>
+{% endblock %}

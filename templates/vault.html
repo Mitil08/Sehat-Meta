@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="page-shell" data-vault-page="true">
+    <section class="hero-card">
+        <div>
+            <p class="eyebrow">Privacy &amp; Data Control</p>
+            <h1>Sehat Meta Privacy Vault</h1>
+            <p class="muted">Manage your stored health records, create expiring read-only sharing links, review active sessions, export your data, or delete your account.</p>
+        </div>
+    </section>
+
+    <section class="card" aria-label="Stored record counts">
+        <h2>Your Stored Records</h2>
+        <div id="vault-counts" class="composer-actions" style="flex-wrap: wrap; gap: 1rem;"></div>
+    </section>
+
+    <section class="card" aria-label="Temporary sharing">
+        <h2>Create Scoped, Expiring Share Link</h2>
+        <p class="muted">Note: Localhost links work only on this machine during local development.</p>
+        <form id="vault-share-form" class="auth-form">
+            <label for="vault-share-title">Share Title</label>
+            <input id="vault-share-title" type="text" maxlength="120" value="Shared Health Summary" />
+
+            <label for="vault-share-expiry">Expiry</label>
+            <select id="vault-share-expiry">
+                <option value="1h">1 Hour</option>
+                <option value="24h" selected>24 Hours</option>
+                <option value="7d">7 Days</option>
+                <option value="30d">30 Days</option>
+            </select>
+
+            <div id="vault-share-records" class="stack-list"></div>
+            <button id="vault-create-share-btn" type="submit" class="primary-btn">Create Read-Only Share Link</button>
+        </form>
+        <p id="vault-new-share-url" class="muted" role="status" aria-live="polite"></p>
+        <h3>Your Shares</h3>
+        <div id="vault-shares-list" class="stack-list"></div>
+    </section>
+
+    <section class="card" aria-label="Active sessions">
+        <div class="composer-actions" style="justify-content: space-between; align-items: center;">
+            <h2>Active Sessions</h2>
+            <button id="vault-revoke-others-btn" type="button" class="secondary-btn">Revoke Other Sessions</button>
+        </div>
+        <div id="vault-sessions-list" class="stack-list"></div>
+    </section>
+
+    <section class="card" aria-label="Data export and deletion">
+        <h2>Export &amp; Account Deletion</h2>
+        <div class="composer-actions" style="flex-wrap: wrap; gap: 0.75rem;">
+            <button id="vault-export-btn" type="button" class="primary-btn">Export My Data (ZIP)</button>
+            <button id="vault-delete-account-btn" type="button" class="secondary-btn">Delete Account &amp; All Data</button>
+        </div>
+    </section>
+
+    <section class="card" aria-label="Security audit log">
+        <h2>Recent Security Events</h2>
+        <div id="vault-audit-list" class="stack-list"></div>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261211b') }}"></script>
+{% endblock %}

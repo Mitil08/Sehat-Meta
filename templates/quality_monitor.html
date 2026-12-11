@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="page-shell" data-quality-page="true">
+    <section class="hero-card">
+        <div>
+            <p class="eyebrow">Automated Safety &amp; Grounding Checks</p>
+            <h1>Sehat Meta AI Quality Monitor</h1>
+            <p class="muted">Software quality-control metrics for your AI health responses. This monitor checks source grounding, completeness, uncertainty, and medical safety rules—it does not guarantee clinical accuracy.</p>
+        </div>
+    </section>
+
+    <section class="card" aria-label="Quality summary counts">
+        <h2>Evaluation Summary</h2>
+        <div id="quality-counts" class="composer-actions" style="flex-wrap: wrap; gap: 1rem;"></div>
+    </section>
+
+    <section class="card" aria-label="Common issue categories">
+        <h2>Issue Categories</h2>
+        <div id="quality-issues" class="stack-list"></div>
+    </section>
+
+    <section class="card" aria-label="Recent quality events">
+        <h2>Recent Quality Events</h2>
+        <div id="quality-events-list" class="stack-list"></div>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261211c') }}"></script>
+{% endblock %}

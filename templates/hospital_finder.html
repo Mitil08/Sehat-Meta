@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block body %}
+<main class="page-shell">
+    <section class="utility-hero card">
+        <div>
+            <p class="eyebrow">Hospital and Doctor Finder</p>
+            <h1>Describe the place and health issue, and we will guide you to relevant care nearby.</h1>
+            <p>We use your location and symptoms to infer a likely specialty, then surface nearby hospitals, clinics, and doctor points from live map data.</p>
+        </div>
+        <img class="hero-inline-art" src="{{ url_for('static', filename='images/care-hero.svg') }}" alt="Hospital finder illustration" />
+    </section>
+
+    <section class="location-layout">
+        <form method="get" action="{{ url_for('hospital_finder') }}" class="card finder-form">
+            <div class="field-group">
+                <label for="finder-location">Location</label>
+                <input id="finder-location" type="text" name="location" value="{{ location }}" placeholder="Hyderabad, Chennai, Vijayawada" />
+            </div>
+            <div class="field-group">
+                <label for="finder-symptoms">Symptoms or Health Issue</label>
+                <textarea id="finder-symptoms" name="symptoms" rows="4" placeholder="Example: chest pain, pregnancy checkup, child fever, fracture, cough">{{ symptoms }}</textarea>
+            </div>
+            <button class="primary-btn" type="submit">Find nearby care</button>
+            <div class="helper-card">
+                <strong>How matching works</strong>
+                <p>We infer a likely specialty from the symptoms and rank nearby hospitals or clinics so the first options are easier to review.</p>
+            </div>
+        </form>
+        <section class="card map-card">
+            <iframe
+                title="Hospital map"
+                class="map-frame"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                src="https://www.google.com/maps?q={{ healthcare.map_query | urlencode }}&output=embed">
+            </iframe>
+            <div class="map-actions">
+                <a class="secondary-btn" target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/{{ healthcare.map_query | urlencode }}">Open live in Google Maps</a>
+            </div>
+        </section>
+    </section>
+
+    {% if healthcare.consultation_reason %}
+    <section class="card feature-card section-gap">
+        <h2>Why these places may help</h2>
+        <p>{{ healthcare.consultation_reason }}</p>
+    </section>
+    {% endif %}
+
+    <section class="results-grid">
+        {% for place in healthcare.places %}
+        <article class="card result-card">
+            <div class="result-card__header">
+                <div>
+                    <h2>{{ place.name }}</h2>
+                    <p class="result-type">{{ place.type|title }}{% if place.specialty %} | {{ place.specialty }}{% endif %}</p>
+                </div>
+                <span class="meta-chip">{{ place.distance_km }} km</span>
+            </div>
+            <p><strong>Why consult:</strong> {{ place.reason }}</p>
+            <p><strong>Address:</strong> {{ place.address }}</p>
+            <p><strong>Timings:</strong> {{ place.opening_hours }}</p>
+            <p><strong>Phone:</strong> {{ place.phone }}</p>
+            <div class="map-actions">
+                <a class="secondary-btn" target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/{{ place.name | urlencode }} {{ place.address | urlencode }}">Open in Google Maps</a>
+                {% if place.website %}
+                <a class="secondary-btn" target="_blank" rel="noreferrer" href="{{ place.website }}">Website</a>
+                {% endif %}
+            </div>
+        </article>
+        {% else %}
+        <article class="card feature-card">
+            <h2>No nearby results yet</h2>
+            <p>Enter a location and symptoms to search for hospitals and doctors.</p>
+        </article>
+        {% endfor %}
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261211featureui') }}"></script>
+{% endblock %}

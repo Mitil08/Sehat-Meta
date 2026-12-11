@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block body %}
+<main class="page-shell">
+    <section class="alert-hero card">
+        <div class="alert-icon">!</div>
+        <div>
+            <p class="eyebrow">Emergency warning</p>
+            <h1>This app is not for emergencies.</h1>
+            <p>If there is chest pain, trouble breathing, fainting, stroke signs, heavy bleeding, overdose, seizures, or pregnancy danger signs, go to the nearest hospital immediately.</p>
+        </div>
+    </section>
+    <section class="feature-grid">
+        <article class="card feature-card">
+            <h2>Seek urgent human care</h2>
+            <p>Use your local emergency number or go to a hospital without waiting for chatbot advice.</p>
+        </article>
+        <article class="card feature-card">
+            <h2>Use this app only after immediate danger is addressed</h2>
+            <p>Sehat Meta can help with general education and follow-up understanding, not emergency treatment.</p>
+        </article>
+        <article class="card feature-card accent-card">
+            <h2>High-risk warning signs</h2>
+            <p>Heavy bleeding, serious breathing trouble, poisoning, unconsciousness, severe dehydration, or sudden weakness on one side of the body.</p>
+        </article>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261211featureui') }}"></script>
+{% endblock %}

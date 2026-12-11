@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="page-shell" data-timeline-page="true">
+    <section class="hero-card">
+        <div>
+            <p class="eyebrow">Personal Health Continuity</p>
+            <h1 data-i18n="timelineHeading">Sehat Meta Health Timeline</h1>
+            <p class="muted" data-i18n="timelineSubtitle">Keep your personal health notes, appointments, symptoms, and medication updates in one private chronological log.</p>
+            <p class="muted" role="note" data-i18n="timelineDisclaimer">Timeline records are personal notes, not medical diagnoses. Consult a qualified healthcare professional for medical concerns.</p>
+        </div>
+        <div>
+            <button id="timeline-add-toggle" type="button" class="primary-btn" data-i18n="timelineAddBtn">+ Add Health Event</button>
+        </div>
+    </section>
+
+    <section id="timeline-form-card" class="card hidden" aria-label="Health event form">
+        <h2 id="timeline-form-title" data-i18n="timelineFormAddTitle">Add Health Event</h2>
+        <form id="timeline-form" class="auth-form">
+            <input type="hidden" id="timeline-event-id" value="" />
+            <label for="timeline-type" data-i18n="timelineCategoryLabel">Category</label>
+            <select id="timeline-type" required>
+                {% for etype in event_types %}
+                <option value="{{ etype }}">{{ etype }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="timeline-title" data-i18n="timelineTitleLabel">Title</label>
+            <input id="timeline-title" type="text" maxlength="160" required placeholder="e.g., Morning headache or Clinic visit" />
+
+            <label for="timeline-date" data-i18n="timelineDateLabel">Date</label>
+            <input id="timeline-date" type="date" required />
+
+            <label for="timeline-summary" data-i18n="timelineNotesLabel">Notes (optional)</label>
+            <textarea id="timeline-summary" rows="3" maxlength="2000" placeholder="Add personal observations or questions for your doctor..."></textarea>
+
+            <div class="composer-actions">
+                <button id="timeline-save-btn" type="submit" class="primary-btn" data-i18n="timelineSaveBtn">Save Event</button>
+                <button id="timeline-cancel-btn" type="button" class="secondary-btn" data-i18n="timelineCancelBtn">Cancel</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card" aria-label="Search and filter timeline">
+        <div class="composer-actions" style="flex-wrap: wrap; gap: 0.75rem;">
+            <input id="timeline-search" type="search" placeholder="Search title or notes..." aria-label="Search timeline" />
+            <select id="timeline-filter-type" aria-label="Filter by category">
+                <option value="">All Categories</option>
+                {% for etype in event_types %}
+                <option value="{{ etype }}">{{ etype }}</option>
+                {% endfor %}
+            </select>
+            <select id="timeline-sort" aria-label="Sort order">
+                <option value="desc">Newest First</option>
+                <option value="asc">Oldest First</option>
+            </select>
+            <button id="timeline-clear-filters" type="button" class="secondary-btn" data-i18n="timelineClearFilters">Clear Filters</button>
+        </div>
+    </section>
+
+    <section id="timeline-status" class="muted" role="status" aria-live="polite"></section>
+    <section id="timeline-list" class="stack-list" aria-live="polite"></section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261211featureui') }}"></script>
+{% endblock %}

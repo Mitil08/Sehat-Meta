@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block body %}
+<main class="page-shell">
+    <section class="utility-hero card">
+        <div>
+            <p class="eyebrow">Today Weather Guide</p>
+            <h1>Check today's weather and the precautions your family should take.</h1>
+            <p>Enter your city or locality to see the latest weather summary with simple, practical care tips for the day.</p>
+        </div>
+        <img class="hero-inline-art" src="{{ url_for('static', filename='images/community-shield.svg') }}" alt="Weather care illustration" />
+    </section>
+
+    <section class="weather-layout">
+        <form method="get" action="{{ url_for('weather_page') }}" class="card finder-form">
+            <div class="field-group">
+                <label for="weather-location">Location</label>
+                <input id="weather-location" type="text" name="location" value="{{ location }}" placeholder="Hyderabad, Chennai, Vijayawada, Tirupati" />
+            </div>
+            <button class="primary-btn" type="submit">Show today's weather</button>
+            <div class="helper-card">
+                <strong>Simple daily guidance</strong>
+                <p>Get temperature, humidity, wind, rain chance, and everyday precautions for travel, hydration, and outdoor activity.</p>
+            </div>
+        </form>
+
+        <section class="weather-stack">
+            <article class="card weather-hero-card">
+                <div class="weather-hero-card__header">
+                    <div>
+                        <p class="eyebrow">Current Weather</p>
+                        <h2>{{ weather.location if weather else (location or "Enter a place") }}</h2>
+                    </div>
+                    {% if weather %}
+                    <div class="weather-temp">{{ weather.current.temperature_2m }}<span>°C</span></div>
+                    {% endif %}
+                </div>
+                {% if weather %}
+                <div class="weather-stats">
+                    <div class="weather-stat">
+                        <span>Feels Like</span>
+                        <strong>{{ weather.current.apparent_temperature }}°C</strong>
+                    </div>
+                    <div class="weather-stat">
+                        <span>Humidity</span>
+                        <strong>{{ weather.current.relative_humidity_2m }}%</strong>
+                    </div>
+                    <div class="weather-stat">
+                        <span>Wind</span>
+                        <strong>{{ weather.current.wind_speed_10m }} km/h</strong>
+                    </div>
+                    <div class="weather-stat">
+                        <span>Rain Chance</span>
+                        <strong>{{ weather.today.rain_chance }}%</strong>
+                    </div>
+                </div>
+                {% else %}
+                <p class="empty-copy">Enter a location to view the weather summary for today.</p>
+                {% endif %}
+            </article>
+
+            <article class="card feature-card">
+                <h2>Today's Range</h2>
+                {% if weather %}
+                <div class="weather-range">
+                    <div>
+                        <span>Minimum</span>
+                        <strong>{{ weather.today.min_temp }}°C</strong>
+                    </div>
+                    <div>
+                        <span>Maximum</span>
+                        <strong>{{ weather.today.max_temp }}°C</strong>
+                    </div>
+                </div>
+                {% else %}
+                <p class="empty-copy">Temperature range will appear after you search for a place.</p>
+                {% endif %}
+            </article>
+        </section>
+    </section>
+
+    <section class="feature-grid section-gap">
+        <article class="card feature-card accent-card">
+            <h2>Precautions for Today</h2>
+            <ul class="info-list">
+                {% for item in weather_precautions %}
+                <li>{{ item }}</li>
+                {% endfor %}
+            </ul>
+        </article>
+        <article class="card feature-card">
+            <h2>Good Habits for the Day</h2>
+            <ul class="info-list">
+                <li>Carry safe drinking water if you expect heat or long travel.</li>
+                <li>Use light clothing in hot weather and keep children shaded outdoors.</li>
+                <li>Use an umbrella or rain protection if rain possibility is high.</li>
+                <li>Wear a mask if wind and dust are strong around roads or construction areas.</li>
+            </ul>
+        </article>
+        <article class="card feature-card">
+            <h2>When to Be Extra Careful</h2>
+            <ul class="info-list">
+                <li>Older adults, children, and pregnant women may feel heat or cold more strongly.</li>
+                <li>People with asthma or breathing trouble should avoid dusty outdoor exposure.</li>
+                <li>If there is dizziness, breathing trouble, or dehydration signs, seek medical help quickly.</li>
+            </ul>
+        </article>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261211featureui') }}"></script>
+{% endblock %}

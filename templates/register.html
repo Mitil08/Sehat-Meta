@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block body %}
+<main class="auth-shell registration-shell">
+    <section class="auth-stage card registration-stage">
+        <div class="auth-copy">
+            <p class="eyebrow">Create your Sehat Meta account</p>
+            <h1>Build a clearer picture of your health</h1>
+            <p class="registration-intro">
+                Create one private place for multilingual health conversations, saved reports,
+                visit summaries, and everyday care planning.
+            </p>
+            <ul class="info-list registration-benefits">
+                <li><span aria-hidden="true">01</span>Keep health conversations and summaries together</li>
+                <li><span aria-hidden="true">02</span>Use English, Hindi, Telugu or Tamil</li>
+                <li><span aria-hidden="true">03</span>Access visit details and daily care tools</li>
+            </ul>
+        </div>
+        <div class="auth-card-panel glass-panel">
+            <form action="{{ url_for('register') }}" method="post" class="auth-form">
+                <div class="registration-form-heading">
+                    <p class="eyebrow">Get started</p>
+                    <h2>Create account</h2>
+                    <p>Enter a few details to begin.</p>
+                </div>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <div class="field-group">
+                    <label for="reg-name">Full Name</label>
+                    <input id="reg-name" type="text" name="full_name" autocomplete="name" placeholder="Your full name" required />
+                </div>
+                <div class="field-group">
+                    <label for="reg-email">Email</label>
+                    <input id="reg-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required />
+                </div>
+                <div class="field-group">
+                    <label for="reg-password">Password</label>
+                    <div class="password-field-wrap">
+                        <input id="reg-password" type="password" name="password" autocomplete="new-password" placeholder="At least 6 characters" required minlength="6" />
+                        <button type="button" class="secondary-btn password-toggle-btn" data-toggle-password="reg-password" aria-label="Show password">Show</button>
+                    </div>
+                </div>
+                <div class="field-group">
+                    <label for="reg-location">Location</label>
+                    <input id="reg-location" type="text" name="location" autocomplete="address-level2" placeholder="City or locality" />
+                </div>
+                <button class="primary-btn" type="submit">Create account</button>
+                <p class="registration-privacy">Your account information is used to provide and manage your Sehat Meta experience.</p>
+                <p class="auth-footnote">Already have an account? <a href="{{ url_for('login_page') }}">Sign in</a></p>
+            </form>
+        </div>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261211p9b') }}"></script>
+{% endblock %}

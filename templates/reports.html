@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="page-shell" data-reports-page="true">
+    <section class="hero-card">
+        <div>
+            <p class="eyebrow">Zero-OCR Embedded Text Reader</p>
+            <h1>Sehat Meta Report Reader</h1>
+            <p class="muted">Upload a text-based PDF or TXT medical report to get a simple explanation and ask follow-up questions grounded in your document.</p>
+            <p class="muted" role="note">AI-generated explanations are for educational purposes only. They are not a diagnosis or a substitute for professional medical advice.</p>
+        </div>
+    </section>
+
+    <section class="card" aria-label="Upload medical report">
+        <h2>Upload Report (PDF or TXT, max 10 MB)</h2>
+        <form id="report-upload-form" class="auth-form">
+            <input id="report-file-input" type="file" accept=".pdf,.txt,application/pdf,text/plain" required />
+            <div class="composer-actions">
+                <button id="report-upload-btn" type="submit" class="primary-btn">Upload &amp; Extract</button>
+            </div>
+        </form>
+        <p id="report-upload-status" class="muted" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card" aria-label="Uploaded reports">
+        <h2>Your Uploaded Reports</h2>
+        <div id="report-list" class="stack-list"></div>
+    </section>
+
+    <section id="report-detail-card" class="card hidden" aria-label="Report explanation and Q&A">
+        <div class="composer-actions" style="justify-content: space-between; align-items: center;">
+            <div>
+                <p class="eyebrow" id="report-detail-meta"></p>
+                <h2 id="report-detail-title"></h2>
+            </div>
+            <div class="composer-actions">
+                <button id="report-analyze-btn" type="button" class="primary-btn">Explain Report</button>
+                <button id="report-delete-btn" type="button" class="secondary-btn">Delete Report</button>
+            </div>
+        </div>
+
+        <article class="card" id="report-explanation-box">
+            <h3>AI Short Explanation</h3>
+            <p id="report-short-summary" class="muted"></p>
+            <div id="report-findings-box"></div>
+        </article>
+
+        <details class="card">
+            <summary><strong>Extracted Source Text (Original Values)</strong></summary>
+            <pre id="report-source-text" style="white-space: pre-wrap; margin-top: 0.75rem;"></pre>
+        </details>
+
+        <article class="card" aria-label="Ask Sehat Meta About Your Report">
+            <div class="composer-actions" style="justify-content: space-between; align-items: center;">
+                <h3>Ask Sehat Meta About Your Report</h3>
+                <button id="report-chat-reset" type="button" class="secondary-btn">Fresh Conversation</button>
+            </div>
+            <div id="report-chat-log" class="stack-list" aria-live="polite"></div>
+            <form id="report-chat-form" class="auth-form" style="margin-top: 0.75rem;">
+                <input id="report-chat-input" type="text" maxlength="1000" required placeholder="Ask about a value, term, or finding in this report..." />
+                <button id="report-chat-send" type="submit" class="primary-btn">Ask Sehat Meta</button>
+            </form>
+        </article>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261210d') }}"></script>
+{% endblock %}

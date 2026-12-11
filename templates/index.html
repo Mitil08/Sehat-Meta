@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="app-shell workspace-shell dashboard-workspace">
+    <header class="dashboard-hero card" aria-label="Sehat Meta dashboard overview">
+        <div class="dashboard-hero__copy">
+            <p class="eyebrow">Sehat Meta workspace</p>
+            <h1>Welcome back{% if current_user and current_user.full_name %}, {{ current_user.full_name }}{% endif %}!</h1>
+            <p>Your personal health assistant, focused on clear information and continuity of care.</p>
+        </div>
+        <div class="dashboard-hero-art" aria-hidden="true">
+            <img class="dashboard-body-figure" src="{{ url_for('static', filename='images/body-health-illustration.svg') }}" alt="" />
+        </div>
+    </header>
+    <section class="dashboard-summary-grid" aria-label="Health workspace summary">
+        <a class="dashboard-summary-card" href="{{ url_for('timeline_page') }}">
+            <span class="dashboard-summary-icon timeline" aria-hidden="true">♡</span>
+            <span><strong>Health Timeline</strong><small>{{ dashboard_counts.timeline }} health events</small><em>View Timeline →</em></span>
+        </a>
+        <a class="dashboard-summary-card" href="{{ url_for('reports_page') }}">
+            <span class="dashboard-summary-icon reports" aria-hidden="true">▤</span>
+            <span><strong>Report Reader</strong><small>{{ dashboard_counts.reports }} uploaded reports</small><em>View Reports →</em></span>
+        </a>
+        <a class="dashboard-summary-card" href="{{ url_for('vault_page') }}">
+            <span class="dashboard-summary-icon vault" aria-hidden="true">◆</span>
+            <span><strong>Privacy Vault</strong><small>{{ dashboard_counts.shares }} active shares</small><em>Manage →</em></span>
+        </a>
+        <a class="dashboard-summary-card" href="{{ url_for('quality_monitor_page') }}">
+            <span class="dashboard-summary-icon quality" aria-hidden="true">✓</span>
+            <span><strong>AI Quality</strong><small>{{ dashboard_counts.quality }} quality events</small><em>View Details →</em></span>
+        </a>
+    </section>
+    <dialog id="disclaimer-modal" class="modal-dialog" aria-labelledby="disclaimer-title" closedby="closerequest">
+        <div class="modal-card">
+            <div class="modal-badge">Safety Notice</div>
+            <h1 id="disclaimer-title">General health guidance only</h1>
+            <p>
+                Sehat Meta helps you understand everyday symptoms, food tips, and questions for your doctor.
+                For severe pain, breathing trouble, heavy bleeding, or emergencies, go to a hospital immediately.
+            </p>
+            <div class="modal-actions">
+                <button id="accept-disclaimer" class="primary-btn" type="button" autofocus>I Understand &amp; Continue</button>
+            </div>
+        </div>
+    </dialog>
+
+    <main class="workspace-grid">
+        <aside id="chats-sidebar" class="sidebar-column sidebar-left" aria-label="New Conversation and Saved Chats">
+            <div class="workspace-sidebar-brand" aria-label="Sehat Meta workspace">
+                <span class="workspace-brand-mark" aria-hidden="true">+</span>
+                <span>
+                    <strong>Sehat Meta</strong>
+                    <small>AI health workspace</small>
+                </span>
+            </div>
+            <section class="card sidebar-card chats-card">
+                <div class="sidebar-section-head">
+                    <div>
+                        <p class="panel-kicker">Conversations</p>
+                        <h2>New Conversation</h2>
+                    </div>
+                    <button id="new-chat-btn" class="primary-btn compact-btn" type="button">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        <span data-i18n="newChat">New Chat</span>
+                    </button>
+                </div>
+                <div id="chat-history-list" class="chat-history-list" role="list" aria-label="Saved chats"></div>
+            </section>
+
+            <section class="card sidebar-card quick-tools-card">
+                <p class="panel-kicker">Quick Tools</p>
+                <div class="sidebar-actions">
+                    <a class="secondary-btn" href="{{ url_for('hospital_finder') }}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/>
+                            <path d="M12 8v6M9 11h6"/>
+                        </svg>
+                        <span>Find Nearby Hospitals</span>
+                    </a>
+                    <a class="secondary-btn" href="{{ url_for('weather_page') }}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4"/>
+                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+                        </svg>
+                        <span>Today's Weather &amp; Care</span>
+                    </a>
+                    <a class="emergency-btn" href="{{ url_for('emergency') }}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M12 8v5M12 16h.01"/>
+                        </svg>
+                        <span>Emergency Guide</span>
+                    </a>
+                </div>
+            </section>
+        </aside>
+
+        <section class="chat-column" aria-label="AI Health Chat">
+            <section class="chat-card card workspace-chat-card">
+                <div class="chat-header">
+                    <div class="chat-header__title">
+                        <div class="mobile-drawer-btns">
+                            <button id="mobile-chats-toggle" class="icon-btn compact-btn mobile-only-btn" type="button" aria-expanded="false" aria-controls="chats-sidebar">
+                                Chats
+                            </button>
+                            <button id="mobile-prefs-toggle" class="icon-btn compact-btn mobile-only-btn" type="button" aria-expanded="false" aria-controls="preferences-sidebar">
+                                Preferences
+                            </button>
+                        </div>
+                        <div>
+                            <p class="panel-kicker" data-i18n="chatTitle">AI Chat</p>
+                            <h1 id="active-chat-title" class="chat-title-heading">New Health Chat</h1>
+                        </div>
+                    </div>
+
+                    <div class="chat-meta">
+                        <span id="detected-language" class="meta-chip">Language: English</span>
+                        <span id="thinking-indicator" class="meta-chip thinking-chip hidden" aria-live="polite">AI is thinking...</span>
+
+                        <button id="speaker-toggle" class="speaker-toggle is-on" type="button" aria-pressed="true">
+                            <span class="speaker-toggle__icon" aria-hidden="true"></span>
+                            <span id="speaker-toggle-label">Speaker ON</span>
+                        </button>
+
+                        <button id="header-new-chat-btn" class="secondary-btn compact-btn" type="button" title="Start a fresh chat">
+                            + <span data-i18n="newChat">New Chat</span>
+                        </button>
+
+                        <button id="theme-toggle" class="icon-btn compact-btn" type="button" aria-label="Toggle dark mode">
+                            <span class="theme-icon" aria-hidden="true"></span>
+                            <span id="theme-toggle-label">Dark</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="chat-log" class="chat-log" aria-live="polite"></div>
+
+                <div class="voice-dock">
+                    <div class="voice-controls-row">
+                        <div class="mic-control-group">
+                            <button id="record-btn" class="mic-toggle-btn is-off" type="button" aria-pressed="false">
+                                <span class="mic-btn-icon" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="9" y="2" width="6" height="12" rx="3"/>
+                                        <path d="M5 10a7 7 0 0 0 14 0"/>
+                                        <line x1="12" y1="17" x2="12" y2="22"/>
+                                        <line x1="8" y1="22" x2="16" y2="22"/>
+                                    </svg>
+                                </span>
+                                <span id="mic-toggle-label">Mic OFF · Tap to Talk</span>
+                            </button>
+
+                            <label class="handsfree-pill" for="auto-listen-toggle" title="Automatically listen again after AI finishes speaking">
+                                <input id="auto-listen-toggle" type="checkbox" />
+                                <span>Hands-free Talk</span>
+                            </label>
+                        </div>
+
+                        <div class="voice-status-box">
+                            <div class="voice-status-top">
+                                <span id="recording-status" class="recording-status-text" data-i18n="micIdle">Mic is OFF. Tap "Mic OFF · Tap to Talk" to speak, or type below.</span>
+                                <div id="waveform" class="waveform hidden" aria-hidden="true">
+                                    <span></span><span></span><span></span><span></span><span></span>
+                                </div>
+                            </div>
+                            <p id="live-transcript" class="live-transcript hidden"></p>
+                            <p id="request-status" class="request-status-text">Ready to help. Ask in English, Telugu, Hindi, or Tamil.</p>
+                        </div>
+
+                        <div class="voice-playback-actions">
+                            <button id="stop-speaking-btn" class="secondary-btn compact-btn hidden" type="button">
+                                Stop Voice
+                            </button>
+                            <audio id="audio-player" class="audio-player hidden" controls></audio>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="chat-form" class="composer">
+                    <label class="visually-hidden" for="message">Ask your health question</label>
+                    <div class="composer-input-wrap">
+                        <textarea id="message" rows="3" placeholder="Type your symptoms or tap Mic ON to speak... (Enter to send, Shift+Enter for new line)"></textarea>
+                    </div>
+                    <div class="composer-actions">
+                        <div class="composer-quick-chips" aria-label="Sample questions">
+                            <button class="quick-action" type="button" data-chip="I have fever and cough. What should I do?">Fever &amp; Cough</button>
+                            <button class="quick-action" type="button" data-chip="I have stomach pain after food. What can I eat?">Stomach Care</button>
+                            <button class="quick-action" type="button" data-chip="Can I take these medicines together?">Medicine Safety</button>
+                            <button class="quick-action" type="button" data-chip="My child has cold and low appetite. What care is needed?">Child Care</button>
+                        </div>
+                        <div class="composer-buttons">
+                            <button id="summary-btn" class="secondary-btn" type="button">Doctor Summary</button>
+                            <button id="send-btn" class="primary-btn" type="submit">
+                                <span>Send</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="22" y1="2" x2="11" y2="13"/>
+                                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </section>
+        </section>
+
+        <aside id="preferences-sidebar" class="sidebar-column sidebar-right" aria-label="Preferences and Health Context">
+            <section class="card sidebar-card preferences-card">
+                <div class="panel-header">
+                    <div>
+                        <p class="panel-kicker" data-i18n="contextTitle">Preferences</p>
+                        <h2 data-i18n="contextSubtitle">Language &amp; Health Info</h2>
+                    </div>
+                    <button id="context-toggle" class="secondary-btn compact-btn" type="button" aria-expanded="true" aria-controls="context-body">
+                        Hide
+                    </button>
+                </div>
+
+                <div class="language-featured">
+                    <label for="language">
+                        <span data-i18n="languageLabel">Preferred Language</span>
+                    </label>
+                    <select id="language" aria-label="Language selector">
+                        <option value="English">English</option>
+                        <option value="Telugu">Telugu (తెలుగు)</option>
+                        <option value="Hindi">Hindi (हिन्दी)</option>
+                        <option value="Tamil">Tamil (தமிழ்)</option>
+                        <option value="auto">Auto Detect</option>
+                    </select>
+                </div>
+
+                <div id="context-body" class="panel-body">
+                    <div class="field-group">
+                        <label for="age-group">
+                            <span data-i18n="ageGroup">Age Group</span>
+                        </label>
+                        <select id="age-group">
+                            <option value="" data-i18n="notSpecified">Not specified</option>
+                            <option value="Child">Child</option>
+                            <option value="Teen">Teen</option>
+                            <option value="Adult">Adult</option>
+                            <option value="Older adult">Older adult</option>
+                        </select>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="conditions">
+                            <span data-i18n="conditions">Existing Conditions</span>
+                        </label>
+                        <div class="quick-checks" role="group" aria-label="Quick health condition tags">
+                            <label class="check-chip"><input type="checkbox" value="Diabetes" class="condition-check" /> <span>Diabetes</span></label>
+                            <label class="check-chip"><input type="checkbox" value="BP" class="condition-check" /> <span>BP</span></label>
+                            <label class="check-chip"><input type="checkbox" value="Asthma" class="condition-check" /> <span>Asthma</span></label>
+                            <label class="check-chip"><input type="checkbox" value="Pregnancy" class="condition-check" /> <span>Pregnancy</span></label>
+                        </div>
+                        <textarea id="conditions" rows="2" placeholder="Diabetes, BP, asthma, allergies"></textarea>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="medications">
+                            <span data-i18n="medications">Current Medicines</span>
+                        </label>
+                        <input id="medications" type="text" placeholder="e.g. Paracetamol, BP tablet" />
+                    </div>
+
+                    <div class="field-group">
+                        <label for="focus">
+                            <span data-i18n="careFocus">Care Focus</span>
+                        </label>
+                        <select id="focus">
+                            <option value="">General health</option>
+                            <option value="diabetes">Diabetes</option>
+                            <option value="bp">Blood pressure</option>
+                            <option value="food">Food and hydration</option>
+                            <option value="medicine">Medicine safety</option>
+                        </select>
+                    </div>
+
+                    <div class="helper-card">
+                        <strong data-i18n="tipTitle">Tip for better answers</strong>
+                        <p data-i18n="tipBody">Adding your age, conditions, or medicines helps Sehat Meta give safer food and caution notes.</p>
+                    </div>
+                </div>
+            </section>
+        </aside>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261211reference') }}"></script>
+{% endblock %}

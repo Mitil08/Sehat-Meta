@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block body %}
+<main class="page-shell">
+    <section class="story-hero card">
+        <div class="story-copy">
+            <p class="eyebrow">Why Sehat Meta exists</p>
+            <h1>Clear health guidance for families who need simple, respectful support.</h1>
+            <p>
+                Sehat Meta is designed for people who want health information in a familiar language,
+                with voice support, larger controls, and easy next steps. It helps users prepare for doctor visits,
+                understand basic care suggestions, and stay aware of nearby health risks.
+            </p>
+            <div class="story-points">
+                <span>Private access for registered users</span>
+                <span>Voice-first chat in multiple languages</span>
+                <span>Hospital finder and local risk awareness</span>
+            </div>
+        </div>
+        <div class="story-art">
+            <img src="{{ url_for('static', filename='images/community-shield.svg') }}" alt="Healthcare safety illustration" />
+        </div>
+    </section>
+
+    <section class="feature-grid">
+        <article class="card feature-card">
+            <h2>Made for real community use</h2>
+            <p>Large text, strong contrast, voice input, and clear response cards help non-technical users ask questions with less stress.</p>
+        </article>
+        <article class="card feature-card">
+            <h2>Built around safer guidance</h2>
+            <p>The app avoids final diagnosis language and highlights warning signs, doctor follow-up needs, and emergency boundaries.</p>
+        </article>
+        <article class="card feature-card accent-card">
+            <h2>Not a replacement for doctors</h2>
+            <p>Sehat Meta supports understanding and preparation. It should never replace emergency care, prescription decisions, or licensed medical treatment.</p>
+        </article>
+    </section>
+
+    <section class="mission-grid">
+        <article class="card mission-card">
+            <p class="eyebrow">How to use it</p>
+            <h2>Ask, listen, prepare</h2>
+            <ol class="info-list ordered-list">
+                <li>Log in and choose your language.</li>
+                <li>Ask by typing or speaking into the microphone.</li>
+                <li>Review structured care advice, food tips, and warning signs.</li>
+                <li>Create a doctor summary before you visit a clinic or hospital.</li>
+            </ol>
+        </article>
+        <article class="card mission-card">
+            <p class="eyebrow">What makes it different</p>
+            <h2>Health help with local context</h2>
+            <p>
+                Along with AI guidance, the application helps users discover nearby hospitals and spot mapped
+                industries or harmful sites around their locality so they can take smarter precautions.
+            </p>
+        </article>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261211featureui') }}"></script>
+{% endblock %}

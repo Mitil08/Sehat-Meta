@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="page-shell" data-interop-page="true">
+    <section class="hero-card">
+        <div>
+            <p class="eyebrow">HL7 FHIR R4 (4.0.1) Exchange</p>
+            <h1>Sehat Meta Interoperability</h1>
+            <p class="muted">Export your health records as a standards-based FHIR R4 JSON Bundle or preview and import external FHIR R4 Bundles. This is a file-exchange tool, not a live hospital, lab, ABDM, or ABHA connection.</p>
+        </div>
+    </section>
+
+    <section class="card" aria-label="FHIR Export">
+        <h2>1. Export FHIR R4 Bundle</h2>
+        <p class="muted">Exports your Patient summary, Symptoms (Condition), Medications (MedicationStatement), and Report metadata (DocumentReference). Generic notes are excluded to avoid misrepresenting them as diagnoses.</p>
+        <div class="composer-actions">
+            <button id="fhir-export-btn" type="button" class="primary-btn">Export &amp; Download FHIR Bundle (JSON)</button>
+        </div>
+        <p id="fhir-export-status" class="muted" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card" aria-label="FHIR Import">
+        <h2>2. Import FHIR R4 Bundle (Preview &amp; Confirm)</h2>
+        <form id="fhir-import-form" class="auth-form">
+            <input id="fhir-file-input" type="file" accept=".json,application/json" required />
+            <button id="fhir-preview-btn" type="submit" class="primary-btn">Validate &amp; Preview Bundle</button>
+        </form>
+        <p id="fhir-import-status" class="muted" role="status" aria-live="polite"></p>
+
+        <div id="fhir-preview-box" class="card hidden">
+            <h3>Import Preview</h3>
+            <p id="fhir-preview-summary" class="muted"></p>
+            <div class="composer-actions" style="margin-top: 0.75rem;">
+                <button id="fhir-confirm-btn" type="button" class="primary-btn">Confirm Import</button>
+                <button id="fhir-cancel-btn" type="button" class="secondary-btn">Cancel Preview</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="card" aria-label="Import and Export History">
+        <h2>3. Exchange History</h2>
+        <div class="stack-list">
+            <div>
+                <h3>Recent Exports</h3>
+                <div id="fhir-exports-list" class="stack-list"></div>
+            </div>
+            <div>
+                <h3>Recent Imports</h3>
+                <div id="fhir-imports-list" class="stack-list"></div>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js', v='20261211d') }}"></script>
+{% endblock %}
