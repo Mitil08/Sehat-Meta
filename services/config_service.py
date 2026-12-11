@@ -24,6 +24,8 @@ class ProductionConfig:
     storage_backend: str
     gcs_bucket_name: str
     ai_enabled: bool
+    supabase_url: str = ""
+    supabase_storage_bucket: str = ""
 
 
 def _env_bool(name: str, default: bool = False, environ: dict[str, str] | os._Environ[str] | None = None) -> bool:
@@ -65,13 +67,24 @@ def validate_production_config(environ: dict[str, str] | os._Environ[str] = os.e
     database_url = validate_postgres_url(str(environ.get("DATABASE_URL", "")).strip())
 
     storage_backend = str(environ.get("STORAGE_BACKEND", "")).strip().lower()
-    if storage_backend not in {"gcs", "local"}:
-        raise ProductionConfigError("STORAGE_BACKEND must be explicitly set to gcs or local.")
+    if storage_backend not in {"gcs", "supabase", "local"}:
+        raise ProductionConfigError("STORAGE_BACKEND must be explicitly set to gcs, supabase, or local.")
     gcs_bucket_name = str(environ.get("GCS_BUCKET_NAME", "")).strip()
     if storage_backend == "gcs" and not gcs_bucket_name:
         raise ProductionConfigError("GCS_BUCKET_NAME is required when STORAGE_BACKEND=gcs.")
+    supabase_url = str(environ.get("SUPABASE_URL", "")).strip()
+    supabase_service_role_key = str(environ.get("SUPABASE_SERVICE_ROLE_KEY", "")).strip()
+    supabase_storage_bucket = str(environ.get("SUPABASE_STORAGE_BUCKET", "")).strip()
+    if storage_backend == "supabase":
+        parsed_supabase = urlparse(supabase_url)
+        if parsed_supabase.scheme not in {"http", "https"} or not parsed_supabase.hostname:
+            raise ProductionConfigError("SUPABASE_URL must be a valid HTTP or HTTPS URL when STORAGE_BACKEND=supabase.")
+        if not supabase_service_role_key or normalized_placeholder(supabase_service_role_key):
+            raise ProductionConfigError("SUPABASE_SERVICE_ROLE_KEY is required when STORAGE_BACKEND=supabase.")
+        if not supabase_storage_bucket:
+            raise ProductionConfigError("SUPABASE_STORAGE_BUCKET is required when STORAGE_BACKEND=supabase.")
     if storage_backend == "local":
-        raise ProductionConfigError("Local storage is not valid for production Cloud Run.")
+        raise ProductionConfigError("Local storage is not valid for production.")
 
     ai_enabled = _env_bool("AI_PROVIDER_ENABLED", False, environ)
     _env_bool("TRUST_PROXY_HEADERS", False, environ)
@@ -90,6 +103,8 @@ def validate_production_config(environ: dict[str, str] | os._Environ[str] = os.e
         storage_backend=storage_backend,
         gcs_bucket_name=gcs_bucket_name,
         ai_enabled=ai_enabled,
+        supabase_url=supabase_url,
+        supabase_storage_bucket=supabase_storage_bucket,
     )
 
 

@@ -433,5 +433,125 @@ class OrphanCleanupManifestTests(unittest.TestCase):
             self.assertTrue(storage.exists(2, "reports", "other.txt"))
 
 
+class _FakeSupabaseBucket:
+    def __init__(self):
+        self.objects = {}
+
+    def list(self, prefix: str):
+        norm = prefix.rstrip("/") + "/"
+        results = []
+        for key in sorted(self.objects.keys()):
+            if key.startswith(norm):
+                rest = key[len(norm):]
+                if "/" not in rest and rest:
+                    results.append({"name": rest})
+        return results
+
+    def upload(self, key: str, data: bytes, file_options=None):
+        if key in self.objects:
+            raise RuntimeError("Object already exists")
+        self.objects[key] = bytes(data)
+
+    def update(self, key: str, data: bytes, file_options=None):
+        self.objects[key] = bytes(data)
+
+    def download(self, key: str) -> bytes:
+        if key not in self.objects:
+            raise FileNotFoundError(key)
+        return self.objects[key]
+
+    def remove(self, keys):
+        for key in keys:
+            self.objects.pop(key, None)
+
+
+class _FakeSupabaseStorage:
+    def __init__(self):
+        self.buckets = {}
+
+    def from_(self, bucket_name: str):
+        if bucket_name not in self.buckets:
+            self.buckets[bucket_name] = _FakeSupabaseBucket()
+        return self.buckets[bucket_name]
+
+
+class _FakeSupabaseClient:
+    def __init__(self):
+        self.storage = _FakeSupabaseStorage()
+
+
+class SupabaseStorageServiceTests(unittest.TestCase):
+    def test_mocked_upload_download_delete_and_user_scope(self):
+        from services.storage_service import SupabaseStorageBackend
+
+        client = _FakeSupabaseClient()
+        storage = SupabaseStorageBackend(
+            supabase_url="https://example.supabase.co",
+            service_role_key="service-role-key-example",
+            bucket_name="sehat-private",
+            client=client,
+        )
+        storage.save_file(7, "reports", "lab.pdf", b"%PDF-1.4\nhello")
+        storage.save_file(8, "reports", "lab.pdf", b"%PDF-1.4\nother")
+
+        self.assertTrue(storage.exists(7, "reports", "lab.pdf"))
+        self.assertEqual(storage.read_file(7, "reports", "lab.pdf"), b"%PDF-1.4\nhello")
+        self.assertEqual(storage.read_file(8, "reports", "lab.pdf"), b"%PDF-1.4\nother")
+
+        storage.delete_user_files(7, "reports")
+        self.assertFalse(storage.exists(7, "reports", "lab.pdf"))
+        self.assertTrue(storage.exists(8, "reports", "lab.pdf"))
+
+    def test_existing_supabase_object_collision_does_not_overwrite(self):
+        from services.storage_service import StorageError, SupabaseStorageBackend
+
+        client = _FakeSupabaseClient()
+        storage = SupabaseStorageBackend(
+            supabase_url="https://example.supabase.co",
+            service_role_key="service-role-key-example",
+            bucket_name="sehat-private",
+            client=client,
+        )
+        storage.save_file(7, "reports", "lab.pdf", b"original")
+        with self.assertRaises(StorageError):
+            storage.save_file(7, "reports", "lab.pdf", b"new", overwrite=False)
+        self.assertEqual(storage.read_file(7, "reports", "lab.pdf"), b"original")
+
+    def test_supabase_errors_are_wrapped(self):
+        from services.storage_service import StorageError, SupabaseStorageBackend
+
+        client = _FakeSupabaseClient()
+        bucket = client.storage.from_("sehat-private")
+        bucket.list = lambda prefix: (_ for _ in ()).throw(RuntimeError("network error"))
+        storage = SupabaseStorageBackend(
+            supabase_url="https://example.supabase.co",
+            service_role_key="service-role-key-example",
+            bucket_name="sehat-private",
+            client=client,
+        )
+        with self.assertRaises(StorageError):
+            storage.exists(7, "reports", "lab.pdf")
+
+    def test_supabase_config_validation_fail_closed(self):
+        from services.config_service import ProductionConfigError, validate_production_config
+
+        base_env = {
+            "FLASK_SECRET_KEY": "a" * 32,
+            "DATABASE_URL": "postgresql://user:pass@db.example.com:5432/postgres?sslmode=require",
+            "STORAGE_BACKEND": "supabase",
+            "SUPABASE_URL": "https://example.supabase.co",
+            "SUPABASE_SERVICE_ROLE_KEY": "valid-service-role-key",
+            "SUPABASE_STORAGE_BUCKET": "sehat-private",
+        }
+        cfg = validate_production_config(base_env)
+        self.assertEqual(cfg.storage_backend, "supabase")
+        self.assertEqual(cfg.supabase_storage_bucket, "sehat-private")
+
+        bad_env = dict(base_env)
+        bad_env["SUPABASE_SERVICE_ROLE_KEY"] = ""
+        with self.assertRaises(ProductionConfigError):
+            validate_production_config(bad_env)
+
+
 if __name__ == "__main__":
     unittest.main()

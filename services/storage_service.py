@@ -324,9 +324,210 @@ class GCSStorageBackend:
         return hashlib.sha256(data).hexdigest() == expected_sha256.lower()
 
 
+class SupabaseStorageBackend:
+    """Supabase Storage backend (private bucket only, lazy-imported)."""
+
+    def __init__(
+        self,
+        supabase_url: str,
+        service_role_key: str,
+        bucket_name: str,
+        client: Optional[object] = None,
+    ) -> None:
+        if not supabase_url:
+            raise StorageError("SUPABASE_URL is required when STORAGE_BACKEND=supabase.")
+        if not service_role_key:
+            raise StorageError("SUPABASE_SERVICE_ROLE_KEY is required when STORAGE_BACKEND=supabase.")
+        if not bucket_name:
+            raise StorageError("SUPABASE_STORAGE_BUCKET is required when STORAGE_BACKEND=supabase.")
+        self.supabase_url = supabase_url
+        self.bucket_name = bucket_name
+        if client is not None:
+            self._client = client
+        else:
+            from supabase import create_client
+
+            self._client = create_client(supabase_url, service_role_key)
+        self._bucket = self._client.storage.from_(self.bucket_name)
+
+    def _object_key(self, user_id: int, category: str, filename: str) -> str:
+        _validate_category(category)
+        safe_name = _sanitize_filename(filename)
+        return f"users/{int(user_id)}/{category}/{safe_name}"
+
+    @staticmethod
+    def _content_type(filename: str) -> str:
+        return "application/pdf" if filename.lower().endswith(".pdf") else "application/octet-stream"
+
+    def _list_objects(self, prefix: str) -> list[dict]:
+        items = self._bucket.list(prefix)
+        return list(items or [])
+
+    def exists(self, user_id: int, category: str, filename: str) -> bool:
+        _validate_category(category)
+        safe_name = _sanitize_filename(filename)
+        prefix = f"users/{int(user_id)}/{category}"
+        try:
+            items = self._list_objects(prefix)
+            return any(isinstance(item, dict) and item.get("name") == safe_name for item in items)
+        except Exception as exc:
+            raise StorageError("Unable to check file in Supabase Storage.") from exc
+
+    def read_file(self, user_id: int, category: str, filename: str) -> bytes:
+        key = self._object_key(user_id, category, filename)
+        try:
+            if not self.exists(user_id, category, filename):
+                raise FileNotFoundError(key)
+            data = self._bucket.download(key)
+            if not isinstance(data, (bytes, bytearray)):
+                raise StorageError("Invalid response from Supabase Storage download.")
+            return bytes(data)
+        except FileNotFoundError:
+            raise
+        except StorageError:
+            raise
+        except Exception as exc:
+            raise StorageError("Unable to read file from Supabase Storage.") from exc
+
+    def save_file(
+        self,
+        user_id: int,
+        category: str,
+        filename: str,
+        data: bytes,
+        overwrite: bool = False,
+    ) -> str:
+        key = self._object_key(user_id, category, filename)
+        try:
+            existed_before = self.exists(user_id, category, filename)
+            previous_data = None
+            if existed_before:
+                if not overwrite:
+                    raise StorageError("A file already exists at the requested Supabase Storage key.")
+                try:
+                    previous_data = self.read_file(user_id, category, filename)
+                except Exception as exc:
+                    raise StorageError("Unable to preserve existing Supabase Storage object before write.") from exc
+                self._bucket.update(
+                    key,
+                    data,
+                    {"content-type": self._content_type(filename), "upsert": "true"},
+                )
+            else:
+                self._bucket.upload(
+                    key,
+                    data,
+                    {"content-type": self._content_type(filename), "upsert": "false"},
+                )
+        except Exception as exc:
+            if isinstance(exc, StorageError):
+                raise
+            raise StorageError("Unable to store file in Supabase Storage.") from exc
+
+        if not self.verify_file(user_id, category, filename, hashlib.sha256(data).hexdigest()):
+            if existed_before:
+                if previous_data is None:
+                    _record_orphan(
+                        "supabase", user_id, category, filename,
+                        "overwrite checksum mismatch and previous data unavailable",
+                    )
+                    raise StorageError("Supabase overwrite verification failed and could not be restored.")
+                try:
+                    self._bucket.update(
+                        key,
+                        previous_data,
+                        {"content-type": self._content_type(filename), "upsert": "true"},
+                    )
+                    previous_sha = hashlib.sha256(previous_data).hexdigest()
+                    if not self.verify_file(user_id, category, filename, previous_sha):
+                        raise StorageError("Restored Supabase Storage object verification failed.")
+                except Exception as exc:
+                    _record_orphan(
+                        "supabase", user_id, category, filename,
+                        "overwrite checksum mismatch and rollback failed",
+                    )
+                    raise StorageError("Supabase overwrite verification failed and rollback was recorded.") from exc
+                raise StorageError("Supabase overwrite write verification failed; previous object restored.")
+            try:
+                if self.exists(user_id, category, filename):
+                    self._bucket.remove([key])
+                if self.exists(user_id, category, filename):
+                    raise StorageError("Supabase partial-write cleanup verification failed.")
+            except Exception as exc:
+                _record_orphan(
+                    "supabase",
+                    user_id,
+                    category,
+                    filename,
+                    "checksum verification failed and cleanup failed",
+                )
+                raise StorageError("Supabase write verification failed; cleanup failed and was recorded.") from exc
+            raise StorageError("Supabase write verification failed; partial write cleaned successfully.")
+        return _sanitize_filename(filename)
+
+    def delete_file(self, user_id: int, category: str, filename: str) -> bool:
+        key = self._object_key(user_id, category, filename)
+        try:
+            if self.exists(user_id, category, filename):
+                self._bucket.remove([key])
+                if self.exists(user_id, category, filename):
+                    raise StorageError("Supabase file deletion verification failed.")
+                return True
+            return False
+        except StorageError:
+            raise
+        except Exception as exc:
+            raise StorageError("Unable to delete file from Supabase Storage.") from exc
+
+    def delete_user_files(self, user_id: int, category: str) -> None:
+        _validate_category(category)
+        prefix = f"users/{int(user_id)}/{category}"
+        try:
+            items = self._list_objects(prefix)
+            keys = [
+                f"{prefix}/{item['name']}"
+                for item in items
+                if isinstance(item, dict) and item.get("name")
+            ]
+            if keys:
+                self._bucket.remove(keys)
+        except Exception as exc:
+            raise StorageError("Unable to delete user files from Supabase Storage.") from exc
+        try:
+            remaining = [
+                item for item in self._list_objects(prefix)
+                if isinstance(item, dict) and item.get("name")
+            ]
+        except Exception as exc:
+            raise StorageError("Unable to verify Supabase Storage user cleanup.") from exc
+        if remaining:
+            raise StorageError(
+                f"Supabase Storage user cleanup verification failed with {len(remaining)} remaining object(s)."
+            )
+
+    def verify_file(
+        self,
+        user_id: int,
+        category: str,
+        filename: str,
+        expected_sha256: str,
+    ) -> bool:
+        try:
+            data = self.read_file(user_id, category, filename)
+        except FileNotFoundError:
+            return False
+        return hashlib.sha256(data).hexdigest() == expected_sha256.lower()
+
+
 def get_storage_backend(uploads_dir: str, passports_dir: str):
     backend = os.getenv("STORAGE_BACKEND", "local").strip().lower() or "local"
     if backend == "gcs":
         bucket_name = os.getenv("GCS_BUCKET_NAME", "").strip()
         return GCSStorageBackend(bucket_name=bucket_name)
+    if backend == "supabase":
+        return SupabaseStorageBackend(
+            supabase_url=os.getenv("SUPABASE_URL", "").strip(),
+            service_role_key=os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip(),
+            bucket_name=os.getenv("SUPABASE_STORAGE_BUCKET", "").strip(),
+        )
     return LocalStorageBackend(uploads_dir=uploads_dir, passports_dir=passports_dir)
