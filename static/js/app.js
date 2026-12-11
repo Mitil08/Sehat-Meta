@@ -317,6 +317,17 @@ function clearInMemoryPatientState() {
     if ($("focus")) $("focus").value = "";
 }
 
+function clearPersistedPatientState() {
+    try {
+        localStorage.removeItem(contextStorageKey());
+        localStorage.removeItem(chatsStorageKey());
+        localStorage.removeItem(activeChatStorageKey());
+        localStorage.removeItem(summaryStorageKey());
+    } catch (error) {
+        console.warn(error);
+    }
+}
+
 function getCsrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.content || "";
 }
@@ -1738,6 +1749,7 @@ function bindGlobal() {
     document.querySelectorAll("form[data-logout-form]").forEach((form) => {
         form.addEventListener("submit", () => {
             clearInMemoryPatientState();
+            clearPersistedPatientState();
         });
     });
 }
@@ -2508,6 +2520,7 @@ function bindVaultPage() {
         });
         if (resp.ok) {
             clearInMemoryPatientState();
+            clearPersistedPatientState();
             window.location.href = "/login";
         }
     });

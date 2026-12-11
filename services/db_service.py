@@ -72,7 +72,16 @@ def open_db_connection(sqlite_path: str, database_url: Optional[str] = None) -> 
         import psycopg2
         from psycopg2.extras import RealDictCursor
 
-        conn = psycopg2.connect(url, cursor_factory=RealDictCursor)
+        try:
+            connect_timeout = max(1, int(os.getenv("DATABASE_CONNECT_TIMEOUT_SECONDS", "10")))
+        except (TypeError, ValueError):
+            connect_timeout = 10
+        conn = psycopg2.connect(
+            url,
+            cursor_factory=RealDictCursor,
+            connect_timeout=connect_timeout,
+            application_name=os.getenv("DATABASE_APPLICATION_NAME", "sehat-meta"),
+        )
         return CompatConnection(conn, True)
 
     conn = sqlite3.connect(sqlite_path)

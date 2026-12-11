@@ -18,6 +18,7 @@ from typing import Any, Optional
 from dotenv import load_dotenv
 from flask import Flask, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from services.ai_quality_service import AIQualityService
@@ -30,6 +31,7 @@ from services.passport_service import PassportService
 from services.report_service import MAX_REPORT_BYTES, ReportExtractionError, ReportService
 from services.storage_service import StorageError, get_storage_backend
 from services.orphan_cleanup_service import OrphanCleanupManifest
+from services.config_service import ProductionConfigError, validate_production_config
 
 _external_app_env = os.getenv("APP_ENV")
 _external_flask_env = os.getenv("FLASK_ENV")
@@ -49,6 +51,11 @@ if APP_ENV not in {"development", "test", "production"}:
     raise RuntimeError("APP_ENV must be development, test, or production.")
 if APP_ENV == "production" and _external_runtime_env != "production":
     raise RuntimeError("APP_ENV=production must be set in the process environment.")
+if APP_ENV == "production":
+    try:
+        PRODUCTION_CONFIG = validate_production_config()
+    except ProductionConfigError as exc:
+        raise RuntimeError(str(exc)) from exc
 
 MAX_REQUEST_BYTES = 26 * 1024 * 1024
 
@@ -68,6 +75,8 @@ def resolve_secret_key(environment: Optional[str] = None) -> str:
 
 
 app.secret_key = resolve_secret_key()
+if APP_ENV == "production" and os.getenv("TRUST_PROXY_HEADERS", "false").strip().lower() in {"1","true","yes","on"}:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.config.update(
     APP_ENV=APP_ENV,
@@ -126,6 +135,8 @@ def get_app_storage():
 
 def get_assistant_service() -> MedicalAssistantService:
     global assistant_service
+    if APP_ENV == "production" and os.getenv("AI_PROVIDER_ENABLED", "false").strip().lower() not in {"1","true","yes","on"}:
+        raise RuntimeError("External AI provider is disabled.")
     if assistant_service is None:
         assistant_service = MedicalAssistantService()
     return assistant_service
@@ -242,6 +253,8 @@ _initialized_db_path: Optional[str] = None
 def ensure_db_initialized() -> None:
     global _initialized_db_path
     if _initialized_db_path != DATABASE_PATH:
+        if APP_ENV == "production":
+            raise RuntimeError("Database migrations must be run separately in production.")
         init_db()
         _initialized_db_path = DATABASE_PATH
 
@@ -2143,6 +2156,37 @@ def list_fhir_imports():
 @app.get("/api/health")
 def health():
     return jsonify({"status": "ok", "service": "medi-ai"})
+
+
+@app.get("/api/liveness")
+def liveness():
+    return jsonify({"status": "alive", "service": "medi-ai"})
+
+
+@app.get("/api/readiness")
+def readiness():
+    checks: dict[str, str] = {}
+    try:
+        connection = get_db_connection()
+        try:
+            connection.execute("SELECT 1").fetchone()
+            checks["database"] = "ready"
+        finally:
+            connection.close()
+    except Exception:
+        checks["database"] = "unavailable"
+
+    try:
+        storage = get_app_storage()
+        if hasattr(storage, "bucket_name"):
+            if not storage._bucket.exists():
+                raise RuntimeError("storage bucket unavailable")
+        checks["storage"] = "ready"
+    except Exception:
+        checks["storage"] = "unavailable"
+
+    ready = all(status == "ready" for status in checks.values())
+    return jsonify({"status": "ready" if ready else "not_ready", "checks": checks}), 200 if ready else 503
 
 
 @app.post("/api/transcribe")

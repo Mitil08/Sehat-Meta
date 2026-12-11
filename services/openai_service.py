@@ -461,12 +461,15 @@ class MedicalAssistantService:
             return speech_response.read()
         except Exception as exc:
             language_code = self._language_code(target_language) or "en"
-            try:
-                return self._synthesize_fallback_tts(text, language_code)
-            except Exception as fallback_exc:
-                raise RuntimeError(
-                    "Voice playback is unavailable from the server right now. Browser voice will be used when possible."
-                ) from (fallback_exc or exc)
+            allow_fallback = os.getenv("AI_ALLOW_TTS_FALLBACK", "false").strip().lower() in {"1", "true", "yes", "on"}
+            if allow_fallback:
+                try:
+                    return self._synthesize_fallback_tts(text, language_code)
+                except Exception as fallback_exc:
+                    raise RuntimeError(
+                        "Voice playback is unavailable from the server right now. Browser voice will be used when possible."
+                    ) from fallback_exc
+            raise RuntimeError("Voice playback is unavailable from the server right now.") from exc
 
     def _split_tts_chunks(self, text: str, max_length: int = 180) -> list[str]:
         cleaned = re.sub(r"\s+", " ", str(text or "")).strip()

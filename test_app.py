@@ -91,6 +91,70 @@ class FakeLocationService:
     def build_weather_precautions(self, weather):
         return ["Drink enough water and avoid strong afternoon sun."]
 
+class ProductionConfigTests(unittest.TestCase):
+    def test_valid_gcs_production_config(self):
+        from services.config_service import validate_production_config
+
+        config = validate_production_config({
+            "FLASK_SECRET_KEY": "s" * 48,
+            "DATABASE_URL": "postgresql://synthetic:synthetic@localhost:5432/sehatmeta",
+            "STORAGE_BACKEND": "gcs",
+            "GCS_BUCKET_NAME": "synthetic-private-bucket",
+        })
+        self.assertEqual(config.storage_backend, "gcs")
+
+    def test_invalid_production_configs_are_rejected(self):
+        from services.config_service import ProductionConfigError, validate_production_config
+
+        base = {
+            "FLASK_SECRET_KEY": "s" * 48,
+            "DATABASE_URL": "postgresql://synthetic:synthetic@localhost:5432/sehatmeta",
+            "STORAGE_BACKEND": "gcs",
+            "GCS_BUCKET_NAME": "synthetic-private-bucket",
+        }
+        invalid = [
+            {**base, "FLASK_SECRET_KEY": "short"},
+            {**base, "DATABASE_URL": "sqlite:///medi_ai.db"},
+            {**base, "DATABASE_URL": "postgresql://invalid"},
+            {**base, "STORAGE_BACKEND": "unknown"},
+            {**base, "GCS_BUCKET_NAME": ""},
+            {**base, "STORAGE_BACKEND": "local"},
+            {**base, "AI_PROVIDER_ENABLED": "true", "OPENAI_API_KEY": "", "OPENAI_BASE_URL": ""},
+            {**base, "AI_PROVIDER_ENABLED": "maybe"},
+        ]
+        for config in invalid:
+            with self.subTest(config=config):
+                with self.assertRaises(ProductionConfigError):
+                    validate_production_config(config)
+
+class SchemaMigrationTests(unittest.TestCase):
+    def test_sqlite_migration_is_repeatable_and_records_version(self):
+        from scripts.schema_migrate import migrate
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_path = os.path.join(tmpdir, "migration.db")
+            self.assertEqual(migrate("", db_path), 1)
+            self.assertEqual(migrate("", db_path), 1)
+            connection = __import__("sqlite3").connect(db_path)
+            try:
+                tables = {
+                    row[0]
+                    for row in connection.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table'"
+                    ).fetchall()
+                }
+                self.assertIn("schema_migrations", tables)
+                self.assertIn("users", tables)
+                self.assertIn("doctor_passports", tables)
+                self.assertEqual(
+                    connection.execute(
+                        "SELECT COUNT(*) FROM schema_migrations"
+                    ).fetchone()[0],
+                    1,
+                )
+            finally:
+                connection.close()
+
 
 class FlaskAppTests(unittest.TestCase):
     def setUp(self):
@@ -373,7 +437,7 @@ class FlaskAppTests(unittest.TestCase):
 
             services_dir = os.path.join(tmpdir, "services")
             os.makedirs(services_dir, exist_ok=True)
-            for fname in ("__init__.py", "location_service.py", "openai_service.py", "report_service.py", "knowledge_service.py", "passport_service.py", "ai_quality_service.py", "fhir_service.py", "db_service.py", "storage_service.py", "orphan_cleanup_service.py"):
+            for fname in ("__init__.py", "location_service.py", "openai_service.py", "report_service.py", "knowledge_service.py", "passport_service.py", "ai_quality_service.py", "fhir_service.py", "db_service.py", "storage_service.py", "orphan_cleanup_service.py", "config_service.py"):
                 src_path = os.path.join(os.path.dirname(medi_app.__file__), "services", fname)
                 if os.path.exists(src_path):
                     with open(src_path, "r", encoding="utf-8") as s, open(os.path.join(services_dir, fname), "w", encoding="utf-8") as d:
@@ -429,6 +493,8 @@ class FlaskAppTests(unittest.TestCase):
         self.assertIn("return `medi-summary-${userKeySuffix()}`;", js_source)
         self.assertIn("function quarantineLegacyGlobalKeys()", js_source)
         self.assertIn("function clearInMemoryPatientState()", js_source)
+        self.assertIn("function clearPersistedPatientState()", js_source)
+        self.assertIn("clearPersistedPatientState();", js_source)
         self.assertIn("medi-legacy-context-quarantine", js_source)
         self.assertIn("medi-legacy-summary-quarantine", js_source)
 
@@ -452,6 +518,10 @@ class FlaskAppTests(unittest.TestCase):
             environment.pop(key, None)
         environment["APP_ENV"] = "production"
         environment["FLASK_SECRET_KEY"] = "test-only-production-key-" + ("x" * 40)
+        environment["DATABASE_URL"] = "postgresql://synthetic:synthetic@localhost:5432/sehatmeta"
+        environment["STORAGE_BACKEND"] = "gcs"
+        environment["GCS_BUCKET_NAME"] = "synthetic-private-bucket"
+        environment["AI_PROVIDER_ENABLED"] = "false"
         result = self.import_app_with_environment(environment)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
